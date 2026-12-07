@@ -1,4 +1,4 @@
-const library = new Library({ books, users, loans });
+const library = new Library();
 
 const state = {
     query: "",
@@ -6,6 +6,15 @@ const state = {
     sortKey: "",
     sortDir: 1
 };
+
+window.addEventListener("resize", () => {
+    console.log(window.innerWidth);
+});
+
+const originalTitle = document.title;
+document.addEventListener("visibilitychange", () => {
+    document.title = document.hidden ? "Вернись" : originalTitle;
+});
 
 function showMessage(text, isError = false) {
     let msgEl = document.getElementById("message");
@@ -276,4 +285,13 @@ if (mySection) {
     });
 }
 
-refresh();
+async function init() {
+    try {
+        await library.load();
+        refresh();
+    } catch (e) {
+        showMessage(`Не удалось загрузить данные: ${e.message}`, true);
+    }
+}
+
+init();

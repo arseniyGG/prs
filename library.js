@@ -1,9 +1,40 @@
 class Library {
-    constructor({ books, users, loans }) {
+    constructor({ books = [], users = [], loans = [] } = {}) {
         this.books = books;
         this.users = users;
         this.loans = loans;
         this.currentUser = null;
+    }
+
+    async load() {
+        const saved = localStorage.getItem("library");
+        let data;
+
+        if (saved) {
+            data = JSON.parse(saved);
+        } else {
+            const res = await fetch("seed.json");
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+            data = await res.json();
+        }
+
+        this.books = data.books || [];
+        this.users = data.users || [];
+        this.loans = data.loans || [];
+        this.currentUser = data.currentUserId
+            ? this.users.find(u => u.id === data.currentUserId) || null
+            : null;
+    }
+
+    save() {
+        localStorage.setItem("library", JSON.stringify({
+            books: this.books,
+            users: this.users,
+            loans: this.loans,
+            currentUserId: this.currentUser ? this.currentUser.id : null
+        }));
     }
 
     find({ query = "", genre = "", sortKey = "", sortDir = 1 } = {}) {
@@ -40,11 +71,13 @@ class Library {
             throw new Error("Неверный логин или пароль");
         }
         this.currentUser = user;
+        this.save();
         return user;
     }
 
     logout() {
         this.currentUser = null;
+        this.save();
     }
 
     takeBook(bookId) {
@@ -73,6 +106,7 @@ class Library {
 
         this.loans.push(newLoan);
         book.available = false;
+        this.save();
         return newLoan;
     }
 
@@ -104,6 +138,7 @@ class Library {
         if (book) {
             book.available = true;
         }
+        this.save();
         return loan;
     }
 
@@ -124,6 +159,7 @@ class Library {
             const avg = bookLoans.reduce((sum, l) => sum + l.rating, 0) / bookLoans.length;
             book.rating = Number(avg.toFixed(1));
         }
+        this.save();
         return loan;
     }
 
@@ -159,6 +195,7 @@ class Library {
         };
 
         this.books.push(newBook);
+        this.save();
         return newBook;
     }
 }
